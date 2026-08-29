@@ -1,5 +1,15 @@
 {
+  "created": "2026-08-25",
   "auctions": [
+    {
+      "prices": [
+        50000,
+        577777,
+        577777,
+        366112
+      ],
+      "time": "2026-08-15 15:01:21"
+    },
     {
       "prices": [
         50000,
@@ -1446,6 +1456,70 @@
       ],
       "time": "2026-08-22 11:25:18",
       "source": "auto_from_analysis"
+    },
+    {
+      "prices": [
+        101860,
+        76008
+      ],
+      "time": "2026-08-23 10:07:17",
+      "source": "auto_from_analysis"
+    },
+    {
+      "prices": [
+        150051
+      ],
+      "time": "2026-08-23 15:44:24",
+      "source": "auto_from_analysis"
+    },
+    {
+      "prices": [
+        300000
+      ],
+      "time": "2026-08-23 15:48:21",
+      "source": "auto_from_analysis"
+    },
+    {
+      "prices": [
+        81088
+      ],
+      "time": "2026-08-24 09:51:31",
+      "source": "auto_from_analysis"
+    },
+    {
+      "prices": [
+        150051
+      ],
+      "time": "2026-08-24 09:58:06",
+      "source": "auto_from_analysis"
+    },
+    {
+      "prices": [
+        52000
+      ],
+      "time": "2026-08-27 10:00:20"
+    },
+    {
+      "prices": [
+        100000
+      ],
+      "time": "2026-08-27 10:00:24"
+    },
+    {
+      "prices": [
+        88600
+      ],
+      "time": "2026-08-27 10:07:30",
+      "source": "auto_from_analysis"
+    },
+    {
+      "prices": [
+        150051
+      ],
+      "time": "2026-08-27 10:17:38",
+      "source": "auto_from_analysis"
     }
-  ]
+  ],
+  "weight": 1.0,
+  "price_weights": null
 }

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>异环拍卖会分析工具</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20260822e">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20260829a">
 </head>
 <body>
     <div class="app-container">
@@ -20,10 +20,11 @@
 
         <!-- 置顶按钮（独立于header，可拖动） -->
         <button id="pin-btn" class="pin-btn active" title="取消置顶">📌</button>
+        <button id="theme-btn" class="pin-btn" title="切换夜间模式" style="top: 12px; right: 56px;">🌙</button>
 
         <main class="main-stage">
             <section id="analyze-tab" class="tab-content active">
-                <div class="two-column">
+                <div class="three-column">
                     <aside class="input-panel">
                         <div class="panel-title">藏品信息</div>
                         <div class="field-grid">
@@ -33,31 +34,43 @@
                             </div>
                             <div class="form-group">
                                 <label for="total_items">总件数</label>
-                                <select id="total_items" class="count-select">
-                                    <option value="0">-- 选择总件数 --</option>
-                                </select>
+                                <div class="count-combo" data-count-combo="total_items">
+                                    <input type="number" id="total_items" class="count-combo-input" placeholder="输入或选择总件数" min="0" step="1" value="0">
+                                    <button type="button" class="count-combo-toggle" data-count-combo-toggle="total_items" aria-label="展开总件数选项" aria-expanded="false">▾</button>
+                                    <div class="count-combo-menu" id="total_items_menu" hidden></div>
+                                </div>
                             </div>
                             <div class="form-group">
                                 <label for="purple_count">紫色件数</label>
-                                <select id="purple_count" class="count-select">
-                                    <option value="0">-- 选择紫色件数 --</option>
-                                </select>
+                                <div class="count-combo" data-count-combo="purple_count">
+                                    <input type="number" id="purple_count" class="count-combo-input" placeholder="输入或选择紫色件数" min="0" step="1" value="0">
+                                    <button type="button" class="count-combo-toggle" data-count-combo-toggle="purple_count" aria-label="展开紫色件数选项" aria-expanded="false">▾</button>
+                                    <div class="count-combo-menu" id="purple_count_menu" hidden></div>
+                                </div>
                             </div>
                             <div class="form-group">
                                 <label for="gold_total_size">金色格子总数（可选）</label>
                                 <input type="number" id="gold_total_size" value="0" placeholder="如：26">
                             </div>
                             <div class="form-group">
-                                <label for="known_gold_count">已知金件（0=未知）</label>
+                                <label for="known_gold_count">金色总件数（可选）</label>
                                 <input type="number" id="known_gold_count" value="0" min="0">
                             </div>
                             <div class="form-group">
-                                <label for="known_red_count">已知红件（0=未知）</label>
+                                <label for="known_red_count">红色总件数（可选）</label>
                                 <input type="number" id="known_red_count" value="0" min="0">
                             </div>
                             <div class="form-group">
                                 <label for="search_timeout">搜索超时（秒）</label>
                                 <input type="number" id="search_timeout" value="20" min="1" step="1">
+                            </div>
+                            <div class="form-group">
+                                <label for="red_estimate_mode">红色估算模式</label>
+                                <select id="red_estimate_mode">
+                                    <option value="conservative">保守（25分位）</option>
+                                    <option value="neutral" selected>中性（均值）</option>
+                                    <option value="aggressive">激进（75分位）</option>
+                                </select>
                             </div>
                             <div class="form-group checkbox-wrap">
                                 <label class="checkbox-label">
@@ -96,18 +109,82 @@
                                 <input type="text" id="red_price_input" class="price-input" placeholder="手动输入，如 288 自动推荐" oninput="suggestRedPrice(this.value)">
                                 <button class="btn-sm btn-add" onclick="addRedPriceManual()">添加输入价</button>
                             </div>
-                            <div id="red_suggest" class="suggest-list"></div>
-                            <div class="selector-row">
-                                <input type="number" id="red_high_input" class="price-input" placeholder=">100万红色手动输入，如 1314520" min="1000001">
-                                <button class="btn-sm btn-add" onclick="addBigRedPrice()">添加大额</button>
-                            </div>
                             <div id="red_selected" class="selected-prices"></div>
                             <div class="auto-memory-hint">💡 已选择的红色价格会自动记录进记忆池</div>
                         </div>
+
+                            <div class="section-block auto-bid-section">
+                            <div class="section-title">🖱️ 自动出价</div>
+                            <div class="field-grid auto-bid-grid">
+                                <div class="form-group">
+                                    <label for="bid_amount">出价金额</label>
+                                    <div class="input-with-clear">
+                                        <input type="number" id="bid_amount" class="bid-amount-input" placeholder="如 100000" min="1" step="1">
+                                        <button type="button" class="input-clear-btn" onclick="clearBidAmount()" aria-label="清空出价金额">×</button>
+                                    </div>
+                                    <div class="bid-multiplier-row">
+                                        <span class="bid-multiplier-label">每轮倍率</span>
+                                        <button type="button" class="btn-sm bid-multiplier-btn multiplier-2" onclick="applyBidMultiplier(2)">×2</button>
+                                        <button type="button" class="btn-sm bid-multiplier-btn multiplier-16" onclick="applyBidMultiplier(1.6)">×1.6</button>
+                                        <button type="button" class="btn-sm bid-multiplier-btn multiplier-13" onclick="applyBidMultiplier(1.3)">×1.3</button>
+                                        <button type="button" class="btn-sm bid-multiplier-btn multiplier-11" onclick="applyBidMultiplier(1.1)">×1.1</button>
+                                    </div>
+                                    <div class="bid-increment-row">
+                                        <span class="bid-multiplier-label">加价</span>
+                                        <button type="button" class="btn-sm bid-increment-btn increment-1" onclick="applyBidIncrement(1)">+1</button>
+                                        <button type="button" class="btn-sm bid-increment-btn increment-10" onclick="applyBidIncrement(10)">+10</button>
+                                        <button type="button" class="btn-sm bid-increment-btn increment-100" onclick="applyBidIncrement(100)">+100</button>
+                                        <button type="button" class="btn-sm bid-increment-btn increment-1000" onclick="applyBidIncrement(1000)">+1000</button>
+                                    </div>
+                                </div>
+                            </div>
+                    
+                            <div class="selector-row auto-bid-actions">
+                                <button class="btn-primary" onclick="startAutoBid()">开始出价</button>
+                                <button class="btn-secondary" onclick="fillBidWithLowest()" id="lowest-bid-btn">最低价</button>
+                            </div>
+                            <div class="selector-row auto-bid-custom">
+                                <input type="number" id="custom_bid_amount" placeholder="自定义金额，如 488888" min="1" step="1">
+                                <button class="btn-sm" onclick="saveCustomBid()">保存</button>
+                            </div>
+                            <div id="custom_bid_list" class="custom-bid-list"></div>
+                            <div id="bid_status" class="bid-status"></div>
+                        </div>
                     </aside>
 
+                    <section class="warehouse-panel-column">
+                        <div class="section-block warehouse-section">
+                            <button type="button" id="warehouse-toggle-btn" class="section-title section-toggle" aria-expanded="false" onclick="toggleWarehousePanel()">
+                                <span>🏬 模拟仓库</span>
+                                <span id="warehouse-toggle-state" class="section-toggle-state">展开</span>
+                            </button>
+                            <div id="warehouse-panel" class="warehouse-panel">
+                                <div class="warehouse-hint">拖拽选择矩形区域，松开后选择金色或红色；点击已选区域可删除。</div>
+                                <div class="warehouse-grid-shell">
+                                    <div id="warehouse-grid" class="warehouse-grid" aria-label="仓库格位网格"></div>
+                                    <div id="warehouse-overlay-layer" class="warehouse-overlay-layer"></div>
+                                </div>
+                                <div class="warehouse-candidate-wrap">
+                                    <div class="warehouse-candidate-column">
+                                        <div class="warehouse-candidate-title">金色候选</div>
+                                        <div id="warehouse-gold-candidates" class="warehouse-candidate-list"></div>
+                                    </div>
+                                    <div class="warehouse-candidate-column">
+                                        <div class="warehouse-candidate-title">红色候选</div>
+                                        <div id="warehouse-red-candidates" class="warehouse-candidate-list"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
                     <section class="result-panel">
-                        <button class="scan-btn" onclick="ocrFillFromScreen()">🔍 一键扫描</button>
+                        <button class="scan-btn" onclick="ocrFillFromScreen()">
+                            <span class="scan-btn-line">
+                                <span class="scan-btn-title">屏幕识别</span>
+                                <span class="scan-btn-sub">（手动选择游戏页面）</span>
+                            </span>
+                        </button>
                         <div class="action-row">
                             <button class="btn-primary action-half" onclick="analyze()">分析</button>
                             <button class="btn-secondary action-half" onclick="resetForm()">重置</button>
@@ -130,17 +207,28 @@
                 <div class="memory-panel">
                     <div class="panel-title">记忆池</div>
                     <div class="memory-actions">
+                        <select id="memory_group_select" class="price-select memory-select" onchange="setCurrentMemoryGroup(this.value)">
+                            <option value="">-- 选择记忆组 --</option>
+                        </select>
                         <select id="memory_price_select" class="price-select memory-select">
                             <option value="">-- 选择红色价格 --</option>
                         </select>
                         <button class="btn-primary" onclick="addMemoryFromSelect()">添加记录</button>
+                    </div>
+                    <div class="memory-actions">
+                        <input type="text" id="new_group_name" class="price-input memory-select" placeholder="新建记忆组，如 v1.4">
+                        <button class="btn-secondary" onclick="createMemoryGroup()">新建组</button>
                     </div>
                     <div id="memory-content"></div>
                 </div>
             </section>
         </main>
     </div>
+    <div id="undo-banner" class="undo-banner"></div>
+    <script>
+        window.initialCustomBidValues = {{ custom_bid_values | tojson }};
+    </script>
 
-    <script src="{{ url_for('static', filename='script.js') }}?v=20260822e"></script>
+    <script src="{{ url_for('static', filename='script.js') }}?v=20260829a"></script>
 </body>
 </html>

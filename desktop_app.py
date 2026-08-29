@@ -1,5 +1,6 @@
 # desktop_app.py - 完整版（在创建窗口的进程内执行置顶）
 import os
+import multiprocessing
 import subprocess
 import sys
 import threading
@@ -7,9 +8,15 @@ import time
 import traceback
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
-if str(BASE_DIR) not in sys.path:
-    sys.path.insert(0, str(BASE_DIR))
+if getattr(sys, "frozen", False):
+    RESOURCE_DIR = Path(sys._MEIPASS)
+    BASE_DIR = Path(sys.executable).resolve().parent
+else:
+    BASE_DIR = Path(__file__).resolve().parent
+    RESOURCE_DIR = BASE_DIR
+
+if str(RESOURCE_DIR) not in sys.path:
+    sys.path.insert(0, str(RESOURCE_DIR))
 
 _is_on_top = False
 REQUIRED_MODULES = [
@@ -132,6 +139,9 @@ def install_dependencies():
 
 
 def ensure_dependencies():
+    if getattr(sys, "frozen", False):
+        return True
+
     missing = missing_dependencies()
     if not missing:
         return True
@@ -223,6 +233,7 @@ def main():
 
 if __name__ == "__main__":
     try:
+        multiprocessing.freeze_support()
         raise SystemExit(main())
     except Exception:
         write_startup_error()

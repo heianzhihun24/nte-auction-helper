@@ -23,6 +23,28 @@ PIP_INDEXES = [
 PIP_TIMEOUT = "20"
 
 
+def is_admin():
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+
+def relaunch_as_admin():
+    try:
+        params = " ".join(f'"{arg}"' for arg in sys.argv)
+        ctypes.windll.shell32.ShellExecuteW(
+            None,
+            "runas",
+            sys.executable,
+            params,
+            str(BASE_DIR),
+            1,
+        )
+    except Exception:
+        pass
+
+
 def show_error(title, message):
     try:
         ctypes.windll.user32.MessageBoxW(None, message, title, 16)
@@ -145,6 +167,10 @@ def ensure_dependencies():
 
 def main():
     try:
+        if not is_admin():
+            relaunch_as_admin()
+            return 0
+
         if not ensure_dependencies():
             return 1
 
@@ -157,7 +183,6 @@ def main():
             "异环拍卖会分析工具",
             f"Desktop app failed to start.\n\nSee log:\n{ERROR_LOG}",
         )
-        return False
         return 1
 
 
